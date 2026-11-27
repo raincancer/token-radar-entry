@@ -1,0 +1,59 @@
+name: token-radar-01 Contest Entry
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'main.ts'
+      - 'lib/**'
+      - 'dashboard/**'
+      - 'screenshots/**'
+      - 'vendor/**'
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    name: Submit to token-radar-01
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_VERSION: '22'
+      KIT_VERSION: '0.1.0'
+    steps:
+      - name: Checkout entry repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install kit dependencies
+        run: |
+          cd /home/overpain/token-radar-kit/token-radar-01-kit
+          npm ci --prefer-offline --no-audit 2>/dev/null || npm install --prefer-offline --no-audit
+
+      - name: Build entry
+        run: |
+          mkdir -p out
+          MAKEFUN_OUTPUT_DIR=out node main.ts --input /home/overpain/token-radar-kit/token-radar-01-kit/input/snapshot.json
+
+      - name: Verify gate locally
+        run: |
+          node /home/overpain/token-radar-kit/token-radar-01-kit/cli/makefun.mjs verify-window --kit /home/overpain/token-radar-kit/token-radar-01-kit --competition token-radar-01 --entries-deadline 1797254400 --commit-time 1797254400 2>&1 | head -50
+
+      - name: Submit entry
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        run: |
+          node /home/overpain/token-radar-kit/token-radar-01-kit/cli/makefun.mjs submit \
+            --repo . \
+            --keypair ${{ secrets.MAKEFUN_KEYPAIR }} \
+            --origin https://make.fun
+        env:
+          MAKEFUN_KEYPAIR: ${{ secrets.MAKEFUN_KEYPAIR }}
