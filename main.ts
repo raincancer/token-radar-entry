@@ -2,9 +2,10 @@
 // Entry point for the make.fun token-radar-01 bounty.
 // Reads the sealed snapshot, builds the ranked board, writes the dashboard dataset and the dossier.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseSnapshot, buildRadar, dataScript, boardIssue, Snapshot } from './lib/model.ts';
+import { parseSnapshot, buildRadar, dataScript, boardIssue } from './lib/model.ts';
+import type { Snapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 // Input: --input arg > MAKEFUN_INPUT_DIR/snapshot.json > /input/snapshot.json
@@ -18,8 +19,21 @@ if (process.env.MAKEFUN_INPUT_DIR && INPUT === '/input/snapshot.json') {
   INPUT = join(process.env.MAKEFUN_INPUT_DIR, 'snapshot.json');
 }
 
-// Output: MAKEFUN_OUTPUT_DIR > ./out
-const OUTPUT = process.env.MAKEFUN_OUTPUT_DIR ? process.env.MAKEFUN_OUTPUT_DIR : join(process.cwd(), 'out');
+// Output: MAKEFUN_OUTPUT_DIR > /output (grader) > ./out
+let OUTPUT = process.env.MAKEFUN_OUTPUT_DIR;
+if (!OUTPUT) {
+  // Grader provides writable /output directory
+  const graderOutput = '/output';
+  try {
+    // Check if /output exists and is writable
+    const stat = statSync(graderOutput);
+    if (stat.isDirectory()) {
+      OUTPUT = graderOutput;
+    }
+  } catch {
+    OUTPUT = join(process.cwd(), 'out');
+  }
+}
 
 if (!existsSync(INPUT)) {
   console.error(`Snapshot not found: ${INPUT}`);
@@ -58,7 +72,7 @@ for (const file of ['index.html', 'app.css', 'app.js']) {
 const shotsSrc = join(process.cwd(), 'screenshots');
 const shotsDst = join(OUTPUT, 'screenshots');
 if (existsSync(shotsSrc)) {
-  const shotFiles = require('node:fs').readdirSync(shotsSrc);
+  const shotFiles = readdirSync(shotsSrc);
   for (const file of shotFiles) {
     writeFileSync(join(shotsDst, file), readFileSync(join(shotsSrc, file)));
   }
