@@ -8,20 +8,20 @@ on:
       - 'main.ts'
       - 'lib/**'
       - 'dashboard/**'
-      - 'screenshots/**'
       - 'vendor/**'
+      - '.github/workflows/makefun-contest.yml'
 
 permissions:
   contents: read
 
 jobs:
-  submit:
-    name: Submit to token-radar-01
+  build:
+    name: Build entry and generate artifacts
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       NODE_VERSION: '22'
-      KIT_VERSION: '0.1.0'
+      MAKEFUN_ORIGIN: https://make.fun
     steps:
       - name: Checkout entry repository
         uses: actions/checkout@v4
@@ -34,26 +34,110 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - name: Install kit dependencies
+      - name: Download competition kit
         run: |
-          cd /home/overpain/token-radar-kit/token-radar-01-kit
-          npm ci --prefer-offline --no-audit 2>/dev/null || npm install --prefer-offline --no-audit
+          set -euo pipefail
+          KIT_URL="${MAKEFUN_ORIGIN}/api/competitions/token-radar-01/kit.tar.gz"
+          echo "Downloading kit from $KIT_URL"
+          curl -fL "$KIT_URL" -o kit.tar.gz
+          mkdir -p kit
+          tar -xzf kit.tar.gz -C kit --strip-components=1
+          echo "Kit extracted to ./kit"
+          ls -la kit/
 
       - name: Build entry
         run: |
+          set -euo pipefail
           mkdir -p out
-          MAKEFUN_OUTPUT_DIR=out node main.ts --input /home/overpain/token-radar-kit/token-radar-01-kit/input/snapshot.json
+          MAKEFUN_OUTPUT_DIR=out node main.ts --input kit/input/snapshot.json
+          echo "Build completed. Output:"
+          ls -la out/
 
       - name: Verify gate locally
         run: |
-          node /home/overpain/token-radar-kit/token-radar-01-kit/cli/makefun.mjs verify-window --kit /home/overpain/token-radar-kit/token-radar-01-kit --competition token-radar-01 --entries-deadline 1797254400 --commit-time 1797254400 2>&1 | head -50
+          set -euo pipefail
+          node kit/cli/makefun.mjs verify-window --kit kit --competition token-radar-01 --entries-deadline 1797254400 --commit-time 1797254400 2>&1 | head -50
+
+      - name: Install Playwright for screenshots
+        run: |
+          npx playwright install --with-deps chromium
+
+      - name: Take screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p out/screenshots
+          node -e "
+            const { chromium } = require('playwright');
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+              const base = 'file://' + process.cwd() + '/out/dashboard/index.html';
+              
+              // 1. Board view
+              await page.goto(base, { waitUntil: 'networkidle' });
+              await page.waitForTimeout(1000);
+              await page.screenshot({ path: 'out/screenshots/1-board.png', fullPage: true });
+              console.log('Saved 1-board.png');
+              
+              // 2. Detail view (click first row or navigate to #detail)
+              await page.goto(base + '#detail', { waitUntil: 'networkidle' });
+              await page.waitForTimeout(500);
+              await page.screenshot({ path: 'out/screenshots/2-detail.png', fullPage: true });
+              console.log('Saved 2-detail.png');
+              
+              // 3. Filtered view
+              await page.goto(base + '#filtered', { waitUntil: 'networkidle' });
+              await page.waitForTimeout(500);
+              await page.screenshot({ path: 'out/screenshots/3-filtered.png', fullPage: true });
+              console.log('Saved 3-filtered.png');
+              
+              await browser.close();
+            })().catch(e => { console.error(e); process.exit(1); });
+          "
+          echo "Screenshots taken:"
+          ls -la out/screenshots/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            out/
+          retention-days: 7
+
+  submit:
+    name: Submit to token-radar-01
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MAKEFUN_KEYPAIR: ${{ secrets.MAKEFUN_KEYPAIR }}
+      MAKEFUN_ORIGIN: https://make.fun
+    steps:
+      - name: Checkout entry repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          path: .
+
+      - name: Download competition kit
+        run: |
+          set -euo pipefail
+          KIT_URL="${MAKEFUN_ORIGIN}/api/competitions/token-radar-01/kit.tar.gz"
+          curl -fL "$KIT_URL" -o kit.tar.gz
+          mkdir -p kit
+          tar -xzf kit.tar.gz -C kit --strip-components=1
 
       - name: Submit entry
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
         run: |
-          node /home/overpain/token-radar-kit/token-radar-01-kit/cli/makefun.mjs submit \
+          set -euo pipefail
+          node kit/cli/makefun.mjs submit \
             --repo . \
-            --keypair ${{ secrets.MAKEFUN_KEYPAIR }} \
-            --origin https://make.fun
-        env:
-          MAKEFUN_KEYPAIR: ${{ secrets.MAKEFUN_KEYPAIR }}
+            --keypair "${MAKEFUN_KEYPAIR}" \
+            --origin "${MAKEFUN_ORIGIN}"
