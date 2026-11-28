@@ -3,10 +3,13 @@
 // Reads the sealed snapshot, builds the ranked board, writes the dashboard dataset and the dossier.
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseSnapshot, buildRadar, dataScript, boardIssue } from './lib/model.ts';
 import type { Snapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Input: --input arg > MAKEFUN_INPUT_DIR/snapshot.json > /input/snapshot.json
 let INPUT = '/input/snapshot.json';
@@ -59,7 +62,7 @@ writeFileSync(join(OUTPUT, 'board.json'), JSON.stringify(board, null, 2));
 writeFileSync(join(OUTPUT, 'data.js'), dataScript(radar));
 
 // Copy dashboard source files to output/dashboard/ (read from repo, write to OUTPUT)
-const dashboardSrc = join(process.cwd(), 'dashboard');
+const dashboardSrc = join(__dirname, 'dashboard');
 const dashboardDst = join(OUTPUT, 'dashboard');
 for (const file of ['index.html', 'app.css', 'app.js']) {
   const srcPath = join(dashboardSrc, file);
@@ -69,7 +72,7 @@ for (const file of ['index.html', 'app.css', 'app.js']) {
 }
 
 // Copy screenshots to output/screenshots/ (optional, only if source exists)
-const shotsSrc = join(process.cwd(), 'screenshots');
+const shotsSrc = join(__dirname, 'screenshots');
 const shotsDst = join(OUTPUT, 'screenshots');
 if (existsSync(shotsSrc)) {
   const shotFiles = readdirSync(shotsSrc);
