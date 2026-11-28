@@ -7,19 +7,26 @@ import { join } from 'node:path';
 import { parseSnapshot, buildRadar, dataScript, boardIssue, Snapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
+// Input: --input arg > MAKEFUN_INPUT_DIR/snapshot.json > /input/snapshot.json
 let INPUT = '/input/snapshot.json';
 for (let i = 2; i < process.argv.length; i++) {
   const arg = process.argv[i];
   if (arg === '--input' && i + 1 < process.argv.length) { INPUT = process.argv[i + 1]; break; }
   if (arg.startsWith('--input=')) { INPUT = arg.slice(8); break; }
 }
-const OUTPUT = join(process.cwd(), 'out');
+if (process.env.MAKEFUN_INPUT_DIR && INPUT === '/input/snapshot.json') {
+  INPUT = join(process.env.MAKEFUN_INPUT_DIR, 'snapshot.json');
+}
+
+// Output: MAKEFUN_OUTPUT_DIR > ./out
+const OUTPUT = process.env.MAKEFUN_OUTPUT_DIR ? process.env.MAKEFUN_OUTPUT_DIR : join(process.cwd(), 'out');
 
 if (!existsSync(INPUT)) {
   console.error(`Snapshot not found: ${INPUT}`);
   process.exit(1);
 }
 
+// Ensure output directories exist
 mkdirSync(join(OUTPUT, 'dashboard'), { recursive: true });
 mkdirSync(join(OUTPUT, 'screenshots'), { recursive: true });
 
@@ -37,14 +44,17 @@ if (issue !== null) {
 writeFileSync(join(OUTPUT, 'board.json'), JSON.stringify(board, null, 2));
 writeFileSync(join(OUTPUT, 'data.js'), dataScript(radar));
 
-// Copy dashboard source files to output/dashboard/
+// Copy dashboard source files to output/dashboard/ (read from repo, write to OUTPUT)
 const dashboardSrc = join(process.cwd(), 'dashboard');
 const dashboardDst = join(OUTPUT, 'dashboard');
 for (const file of ['index.html', 'app.css', 'app.js']) {
-  writeFileSync(join(dashboardDst, file), readFileSync(join(dashboardSrc, file), 'utf-8'));
+  const srcPath = join(dashboardSrc, file);
+  if (existsSync(srcPath)) {
+    writeFileSync(join(dashboardDst, file), readFileSync(srcPath, 'utf-8'));
+  }
 }
 
-// Copy screenshots to output/screenshots/
+// Copy screenshots to output/screenshots/ (optional, only if source exists)
 const shotsSrc = join(process.cwd(), 'screenshots');
 const shotsDst = join(OUTPUT, 'screenshots');
 if (existsSync(shotsSrc)) {
