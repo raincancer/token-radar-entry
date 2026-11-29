@@ -134,7 +134,10 @@ jobs:
         run: |
           set -euo pipefail
           echo "${MAKEFUN_KEYPAIR}" > keypair.json
+          COMMIT_SHA=$(git rev-parse HEAD)
           node kit/cli/makefun.mjs submit \
+            --competition token-radar-01 \
+            --commit "$COMMIT_SHA" \
             --repo . \
             --keypair keypair.json \
             --origin "${MAKEFUN_ORIGIN}"
