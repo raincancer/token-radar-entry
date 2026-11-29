@@ -64,26 +64,14 @@ jobs:
             const { chromium } = require('playwright');
             (async () => {
               const browser = await chromium.launch();
-              const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+              const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
               const base = 'file://' + process.cwd() + '/out/dashboard/index.html';
 
-              // 1. Board view
+              // 1. Board view (cover)
               await page.goto(base, { waitUntil: 'networkidle' });
               await page.waitForTimeout(1000);
               await page.screenshot({ path: 'out/screenshots/1-board.png', fullPage: true });
               console.log('Saved 1-board.png');
-
-              // 2. Detail view
-              await page.goto(base + '#detail', { waitUntil: 'networkidle' });
-              await page.waitForTimeout(500);
-              await page.screenshot({ path: 'out/screenshots/2-detail.png', fullPage: true });
-              console.log('Saved 2-detail.png');
-
-              // 3. Filtered view
-              await page.goto(base + '#filtered', { waitUntil: 'networkidle' });
-              await page.waitForTimeout(500);
-              await page.screenshot({ path: 'out/screenshots/3-filtered.png', fullPage: true });
-              console.log('Saved 3-filtered.png');
 
               await browser.close();
             })().catch(e => { console.error(e); process.exit(1); });
