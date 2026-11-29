@@ -134,6 +134,8 @@ jobs:
         run: |
           set -euo pipefail
           node -e "const fs = require('fs'); fs.writeFileSync('keypair.json', process.env.MAKEFUN_KEYPAIR); console.log('Keypair file written:', fs.readFileSync('keypair.json', 'utf8').slice(0, 100)); console.log('File exists:', fs.existsSync('keypair.json'));"
+          chmod 600 keypair.json
+          echo "Keypair file permissions set to 600"
 
       - name: Register keypair account
         run: |
