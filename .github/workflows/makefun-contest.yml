@@ -45,40 +45,19 @@ jobs:
           echo "Kit downloaded and extracted to ./kit"
           ls -la kit/
 
-      - name: Install Playwright for screenshots
-        run: |
-          npx playwright install --with-deps chromium
-
-      - name: Take screenshots
+      - name: Generate dashboard files (without dossier)
         run: |
           set -euo pipefail
-          mkdir -p out/dashboard
-          # First build dashboard files without screenshots
           MAKEFUN_OUTPUT_DIR=out node -e "
-            const { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } = require('node:fs');
+            const { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } = require('node:fs');
             const { join, dirname } = require('node:path');
             const { fileURLToPath } = require('node:url');
             const { parseSnapshot, buildRadar, dataScript, boardIssue } = require('./lib/model.ts');
-            const { buildDossier } = require('./vendor/makefun-board.ts');
             const __dirname = dirname(fileURLToPath(import.meta.url));
 
-            let INPUT = '/input/snapshot.json';
-            for (let i = 2; i < process.argv.length; i++) {
-              const arg = process.argv[i];
-              if (arg === '--input' && i + 1 < process.argv.length) { INPUT = process.argv[i + 1]; break; }
-              if (arg.startsWith('--input=')) { INPUT = arg.slice(8); break; }
-            }
-            if (process.env.MAKEFUN_INPUT_DIR && INPUT === '/input/snapshot.json') {
-              INPUT = join(process.env.MAKEFUN_INPUT_DIR, 'snapshot.json');
-            }
-            let OUTPUT = process.env.MAKEFUN_OUTPUT_DIR;
-            if (!OUTPUT) {
-              const graderOutput = '/output';
-              try {
-                const stat = statSync(graderOutput);
-                if (stat.isDirectory()) { OUTPUT = graderOutput; }
-              } catch { OUTPUT = join(process.cwd(), 'out'); }
-            }
+            const INPUT = 'kit/input/snapshot.json';
+            const OUTPUT = 'out';
+
             if (!existsSync(INPUT)) { console.error('Snapshot not found: ' + INPUT); process.exit(1); }
             mkdirSync(join(OUTPUT, 'dashboard'), { recursive: true });
             mkdirSync(join(OUTPUT, 'screenshots'), { recursive: true });
@@ -96,9 +75,17 @@ jobs:
               if (existsSync(srcPath)) { writeFileSync(join(dashboardDst, file), readFileSync(srcPath, 'utf-8')); }
             }
             console.log('Dashboard files written to ' + OUTPUT);
-          " --input kit/input/snapshot.json
+          "
+          echo "Dashboard generation completed:"
+          ls -la out/dashboard/
 
-          # Now take screenshots of the dashboard
+      - name: Install Playwright for screenshots
+        run: |
+          npx playwright install --with-deps chromium
+
+      - name: Take screenshots
+        run: |
+          set -euo pipefail
           node -e "
             const { chromium } = require('playwright');
             (async () => {
@@ -130,7 +117,7 @@ jobs:
           echo "Screenshots taken:"
           ls -la out/screenshots/
 
-      - name: Build entry (with screenshots)
+      - name: Build entry (with screenshots -> dossier)
         run: |
           set -euo pipefail
           MAKEFUN_OUTPUT_DIR=out node main.ts --input kit/input/snapshot.json
