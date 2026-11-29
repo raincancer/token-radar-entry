@@ -138,6 +138,6 @@ jobs:
           node kit/cli/makefun.mjs submit \
             --competition token-radar-01 \
             --commit "$COMMIT_SHA" \
-            --repo . \
+            --source . \
             --api-key "${MAKEFUN_API_KEY}" \
             --origin "${MAKEFUN_ORIGIN}"
