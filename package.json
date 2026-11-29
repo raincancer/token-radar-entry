@@ -1,0 +1,20 @@
+{
+  "name": "token-radar-01-entry",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Token Radar entry for make.fun token-radar-01 bounty",
+  "main": "main.ts",
+  "scripts": {
+    "build": "node --experimental-strip-types main.ts",
+    "test": "node --experimental-strip-types main.ts --input ../token-radar-01-kit/input/snapshot.json"
+  },
+  "keywords": [
+    "makefun",
+    "token-radar",
+    "defi"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "canvas": "^3.2.3"
+  }
+}
