@@ -108,7 +108,6 @@ jobs:
     timeout-minutes: 10
     env:
       MAKEFUN_KEYPAIR: ${{ secrets.MAKEFUN_KEYPAIR }}
-      MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
       MAKEFUN_ORIGIN: https://make.fun
     steps:
       - name: Checkout entry repository
@@ -134,11 +133,12 @@ jobs:
       - name: Submit entry
         run: |
           set -euo pipefail
+          echo "${MAKEFUN_KEYPAIR}" > keypair.json
           COMMIT_SHA=$(git rev-parse HEAD)
           REPO_URL="https://github.com/raincancer/token-radar-entry.git"
           node kit/cli/makefun.mjs submit \
             --competition token-radar-01 \
             --commit "$COMMIT_SHA" \
             --repo-url "$REPO_URL" \
-            --api-key "${MAKEFUN_API_KEY}" \
+            --keypair keypair.json \
             --origin "${MAKEFUN_ORIGIN}"
