@@ -37,14 +37,12 @@ jobs:
       - name: Download competition kit
         run: |
           set -euo pipefail
-          # Download the makefun CLI first
-          echo "Downloading makefun CLI..."
-          curl -fL "${MAKEFUN_ORIGIN}/api/competitions/token-radar-01/kit" | jq -r '.files[] | select(.path=="cli/makefun.mjs") | .sha256' | head -1
-          curl -fL "${MAKEFUN_ORIGIN}/api/competitions/token-radar-01/kit/cli/makefun.mjs" -o makefun.mjs
-          chmod +x makefun.mjs
-          # Use CLI to download kit
-          ./makefun.mjs download-kit --competition token-radar-01 --origin "${MAKEFUN_ORIGIN}" --output ./kit
-          echo "Kit downloaded to ./kit"
+          KIT_URL="https://make.fun/c/token-radar-01/kit"
+          echo "Downloading kit from $KIT_URL"
+          curl -fL "$KIT_URL" -o kit.tar.gz
+          tar -xzf kit.tar.gz
+          mv token-radar-01-kit kit
+          echo "Kit downloaded and extracted to ./kit"
           ls -la kit/
 
       - name: Build entry
@@ -131,13 +129,11 @@ jobs:
       - name: Download competition kit
         run: |
           set -euo pipefail
-          # Download the makefun CLI first
-          echo "Downloading makefun CLI..."
-          curl -fL "${MAKEFUN_ORIGIN}/api/competitions/token-radar-01/kit" | jq -r '.files[] | select(.path=="cli/makefun.mjs") | .sha256' | head -1
-          curl -fL "${MAKEFUN_ORIGIN}/api/competitions/token-radar-01/kit/cli/makefun.mjs" -o makefun.mjs
-          chmod +x makefun.mjs
-          # Use CLI to download kit
-          ./makefun.mjs download-kit --competition token-radar-01 --origin "${MAKEFUN_ORIGIN}" --output ./kit
+          KIT_URL="https://make.fun/c/token-radar-01/kit"
+          echo "Downloading kit from $KIT_URL"
+          curl -fL "$KIT_URL" -o kit.tar.gz
+          tar -xzf kit.tar.gz
+          mv token-radar-01-kit kit
 
       - name: Submit entry
         run: |
