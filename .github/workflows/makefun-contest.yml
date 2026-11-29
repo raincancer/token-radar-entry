@@ -133,7 +133,8 @@ jobs:
       - name: Submit entry
         run: |
           set -euo pipefail
+          echo "${MAKEFUN_KEYPAIR}" > keypair.json
           node kit/cli/makefun.mjs submit \
             --repo . \
-            --keypair "${MAKEFUN_KEYPAIR}" \
+            --keypair keypair.json \
             --origin "${MAKEFUN_ORIGIN}"
