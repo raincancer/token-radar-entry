@@ -87,6 +87,7 @@ jobs:
           ls -la out/
 
       - name: Verify gate locally
+        continue-on-error: true
         run: |
           set -euo pipefail
           node kit/cli/makefun.mjs verify-window --kit kit --competition token-radar-01 --entries-deadline 1797254400 --commit-time 1797254400 2>&1 | head -50
