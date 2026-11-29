@@ -133,7 +133,7 @@ jobs:
       - name: Submit entry
         run: |
           set -euo pipefail
-          printf '%s' "${MAKEFUN_KEYPAIR}" > keypair.json
+          node -e "const fs = require('fs'); fs.writeFileSync('keypair.json', process.env.MAKEFUN_KEYPAIR);"
           COMMIT_SHA=$(git rev-parse HEAD)
           REPO_URL="https://github.com/raincancer/token-radar-entry.git"
           node kit/cli/makefun.mjs submit \
