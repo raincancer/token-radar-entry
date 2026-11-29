@@ -135,9 +135,10 @@ jobs:
         run: |
           set -euo pipefail
           COMMIT_SHA=$(git rev-parse HEAD)
+          REPO_URL="https://github.com/raincancer/token-radar-entry.git"
           node kit/cli/makefun.mjs submit \
             --competition token-radar-01 \
             --commit "$COMMIT_SHA" \
-            --source . \
+            --repo-url "$REPO_URL" \
             --api-key "${MAKEFUN_API_KEY}" \
             --origin "${MAKEFUN_ORIGIN}"
