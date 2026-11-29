@@ -108,6 +108,7 @@ jobs:
     timeout-minutes: 10
     env:
       MAKEFUN_KEYPAIR: ${{ secrets.MAKEFUN_KEYPAIR }}
+      MAKEFUN_API_KEY: ${{ secrets.MAKEFUN_API_KEY }}
       MAKEFUN_ORIGIN: https://make.fun
     steps:
       - name: Checkout entry repository
