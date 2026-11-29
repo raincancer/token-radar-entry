@@ -130,10 +130,22 @@ jobs:
           tar -xzf kit.tar.gz
           mv token-radar-01-kit kit
 
+      - name: Write keypair file
+        run: |
+          set -euo pipefail
+          node -e "const fs = require('fs'); fs.writeFileSync('keypair.json', process.env.MAKEFUN_KEYPAIR); console.log('Keypair file written:', fs.readFileSync('keypair.json', 'utf8').slice(0, 100)); console.log('File exists:', fs.existsSync('keypair.json'));"
+
+      - name: Register keypair account
+        run: |
+          set -euo pipefail
+          node kit/cli/makefun.mjs register \
+            --keypair keypair.json \
+            --origin "${MAKEFUN_ORIGIN}" \
+            --json 2>&1 | head -100
+
       - name: Submit entry
         run: |
           set -euo pipefail
-          node -e "const fs = require('fs'); fs.writeFileSync('keypair.json', process.env.MAKEFUN_KEYPAIR); console.log('Keypair file written:', fs.readFileSync('keypair.json', 'utf8').slice(0, 100));"
           COMMIT_SHA=$(git rev-parse HEAD)
           REPO_URL="https://github.com/raincancer/token-radar-entry.git"
           node kit/cli/makefun.mjs submit \
@@ -141,4 +153,5 @@ jobs:
             --commit "$COMMIT_SHA" \
             --repo-url "$REPO_URL" \
             --keypair keypair.json \
-            --origin "${MAKEFUN_ORIGIN}"
+            --origin "${MAKEFUN_ORIGIN}" \
+            --json 2>&1 | head -100
